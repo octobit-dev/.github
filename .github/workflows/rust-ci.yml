@@ -2,6 +2,11 @@ name: Rust CI
 
 on:
   workflow_call:
+    inputs:
+      wasm32-tests:
+        description: Also run the tests on wasm32-wasip1. The repository configures a test runner for that target in .cargo/config.toml.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,8 +57,16 @@ jobs:
           persist-credentials: false
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown && rustup default stable
-      # Build only. Running tests on wasm32 needs a test runner, chosen together with the WASM build tool.
       - run: cargo build --workspace --target wasm32-unknown-unknown --locked
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: inputs.wasm32-tests
+        with:
+          node-version: 24
+      - name: Test on wasm32-wasip1
+        if: inputs.wasm32-tests
+        run: |
+          rustup target add wasm32-wasip1
+          cargo test --workspace --all-features --target wasm32-wasip1 --locked
 
   licenses:
     runs-on: ubuntu-24.04
